@@ -1,0 +1,7 @@
+{
+  "package": "achaea-enchanter",
+  "version": "0.0.1",
+  "author": "keneanung",
+  "title": "This is an Enchanting script for Achaea, using the in-game queue.",
+  "outputFile": true
+}

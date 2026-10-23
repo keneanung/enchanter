@@ -1,0 +1,11 @@
+[
+  {
+    "name": "queue ran",
+    "patterns":[
+      {
+        "pattern": "^\\[System\\]: Running queued full command: (.+)$",
+        "type": "regex"
+      }
+    ]
+  }
+]
