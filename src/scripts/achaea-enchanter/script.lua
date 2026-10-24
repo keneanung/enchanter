@@ -1,3 +1,8 @@
+-- Runtime incarnation is independent of accounting and survives script reloads.
+keneanung.enchanter.instanceToken = keneanung.enchanter.instanceToken or {}
+keneanung.enchanter.instanceId = keneanung.enchanter.instanceId or
+  (tostring(os.time()) .. ":" .. tostring(os.clock()) .. ":" .. tostring(keneanung.enchanter.instanceToken))
+keneanung.enchanter.nextRequest = keneanung.enchanter.nextRequest or 0
 local opened = false
 local dragonskin = nil
 
@@ -45,195 +50,6 @@ local actions = {
   "square the circle",
 }
 
---- @class (exact) Step
---- @field action number
---- @field argument string|nil
-
---- @class (exact) Enchantment
---- @field name string
---- @field steps Step[]
---- @field commodities table<string, number> a table mapping commodity names to the amount required for the enchantment
---- @field type "creation"|"enchantment" the type of the enchantment, which determines the ritual used
---- @field postActions string[]|function[]|nil optional additional actions to perform after the main steps of the enchantment. These can be either strings, which will be sent as-is, or functions, which will be called. 
-
---- @type table<string, Enchantment>
-local enchantments = {
-  eye = {
-    name = "eye",
-    steps = {
-      { action = 17},
-      { action = 1 },
-    },
-    commodities = {
-      ["obsidian"] = 1,
-    },
-    type = "creation",
-  },
-  waterwalking = {
-    name = "walk on water",
-    steps = {
-      { action = 17 },
-      { action = 14 },
-      { action = 14 },
-      { action = 14 },
-      { action = 8 },
-      { action = 8 },
-      { action = 11 },
-      { action = 3 },
-      { action = 3 },
-      { action = 3 },
-      { action = 3 },
-      { action = 13 },
-      { action = 15 },
-    },
-    commodities = {
-      ["ice"] = 1,
-      ["goldbar"] = 2,
-      ["silverbar"] = 1,
-    },
-    type = "enchantment",
-  },
-  cold = {
-    name =  "cold resistance",
-    steps = {
-      { action = 3 },
-      { action = 3 },
-      { action = 7 },
-      { action = 7 },
-      { action = 12 },
-      { action = 12 },
-      { action = 7 },
-      { action = 7 },
-      { action = 5 },
-      { action = 5 },
-      { action = 8 },
-      { action = 8 },
-      { action = 13 },
-      { action = 13 },
-      { action = 8 },
-      { action = 8 },
-      { action = 5 },
-      { action = 5 },
-      { action = 7 },
-      { action = 7 },
-    },
-    commodities = {
-      ["goldbar"] = 2,
-      ["stagshorn"] = 2,
-      ["diamonddust"] = 2,
-    },
-    type = "enchantment",
-  },
-  electric = {
-    name = "electric",
-    steps = {
-      { action = 5 },
-      { action = 5 },
-      { action = 9 },
-      { action = 9 },
-      { action = 12 },
-      { action = 12 },
-      { action = 9 },
-      { action = 9 },
-      { action = 7 },
-      { action = 7 },
-      { action = 10 },
-      { action = 10 },
-      { action = 15 },
-      { action = 15 },
-      { action = 10 },
-      { action = 10 },
-      { action = 7 },
-      { action = 7 },
-      { action = 7 },
-      { action = 7 },
-    },
-    commodities = {
-      ["goldbar"] = 5,
-    },
-    type = "enchantment",
-  },
-  fire = {
-    name = "fire resistance",
-    steps = {
-      { action = 1 },
-      { action = 1 },
-      { action = 5 },
-      { action = 5 },
-      { action = 10 },
-      { action = 10 },
-      { action = 5 },
-      { action = 5 },
-      { action = 3 },
-      { action = 3 },
-      { action = 6 },
-      { action = 6 },
-      { action = 11 },
-      { action = 11 },
-      { action = 6 },
-      { action = 6 },
-      { action = 3 },
-      { action = 3 },
-      { action = 5 },
-      { action = 5 },
-    },
-    commodities = {
-      ["ice"] = 1,
-      ["silverbar"] = 2,
-    },
-    type = "enchantment",
-  },
-  magic = {
-    name = "magic resistance",
-    steps = {
-      { action = 7 },
-      { action = 7 },
-      { action = 11 },
-      { action = 11 },
-      { action = 16 },
-      { action = 16 },
-      { action = 11 },
-      { action = 11 },
-      { action = 9 },
-      { action = 9 },
-      { action = 12 },
-      { action = 12 },
-      { action = 17 },
-      { action = 17 },
-      { action = 12 },
-      { action = 12 },
-      { action = 9 },
-      { action = 9 },
-      { action = 11 },
-      { action = 11 },
-    },
-    commodities = {
-      ["stagshorn"] = 5,
-      ["goldbar"] = 1,
-      ["silverbar"] = 2,
-    },
-    type = "enchantment",
-  },
-  meteor = {
-    name = "meteor",
-    steps = {
-      { action = 14 },
-      { action = 16 },
-      { action = 2, argument = "minlo ecta tu ecta oloth rhedo" },
-      { action = 3 },
-    },
-    commodities = {
-      ["dust"] = 1,
-      ["arrow"] = 1,
-    },
-    type = "creation",
-    postActions = {
-      "queue add full get group meteor from pack",
-      "queue add full combine all meteor",
-      "queue add full put group meteor in pack",
-    }
-  }
-}
 
 ---@param enchantment string
 ---@param numberOfEnchantments string
@@ -241,12 +57,12 @@ local enchantments = {
 keneanung.enchanter.doEnchantment = function(enchantment, numberOfEnchantments, itemToEnchant)
   local firstQueue = queue:queueLength() == 0
   local numEnchantments = tonumber(numberOfEnchantments) or 1
-  local enchantmentData = enchantments[enchantment]
+  local enchantmentData = keneanung.enchanter.getRecipe(enchantment)
   if not enchantmentData then
     cecho("<red>Enchantment not found: " .. enchantment .. "<reset>")
     return
   end
-  if numEnchantments < 1 or numEnchantments > 5 then
+  if numEnchantments % 1 ~= 0 or numEnchantments < 1 or numEnchantments > 5 then
     cecho("<red>Number of enchantments must be between 1 and 5.<reset>")
     return
   end
@@ -256,7 +72,7 @@ keneanung.enchanter.doEnchantment = function(enchantment, numberOfEnchantments, 
   end
   local ouroboros = keneanung.enchanter.getFirstItemID("ouroboros", "room")
   local secondOuroboros = keneanung.enchanter.getSecondItemID("ouroboros", "room")
-  if not ouroboros then
+  if not ouroboros or not secondOuroboros then
     cecho("<red>Ouroboros not found in the room.<reset>")
     return
   end
@@ -270,11 +86,20 @@ keneanung.enchanter.doEnchantment = function(enchantment, numberOfEnchantments, 
     if not singleClassOnly then
       itemToEnchant = itemToEnchant:match("(%d+)$")
     end
-    realItemToEnchant = keneanung.enchanter.getFirstItemID(itemToEnchant, "inv")
+    realItemToEnchant = itemToEnchant and keneanung.enchanter.getFirstItemID(itemToEnchant, "inv")
     if not realItemToEnchant then
-      cecho("<red>Item to enchant not found in inventory: " .. itemToEnchant .. "<reset>")
+      cecho("<red>Item to enchant not found in inventory: " .. tostring(itemToEnchant) .. "<reset>")
       return
     end
+  end
+  keneanung.enchanter.nextRequest = keneanung.enchanter.nextRequest + 1
+  local request = { request_id = keneanung.enchanter.instanceId .. ":" .. tostring(keneanung.enchanter.nextRequest), provider_instance_id = keneanung.enchanter.instanceId, recipe_id = enchantmentData.id, recipe_revision = enchantmentData.revision, count = numEnchantments, target_id = realItemToEnchant }
+  keneanung.enchanter.emitLifecycle("requested", request)
+  queue:addQueue(function()
+    keneanung.enchanter.emitLifecycle("ritual_started", request)
+    keneanung.enchanter.runQueue()
+  end)
+  if realItemToEnchant then
     queue:addQueue("queue add full put " .. realItemToEnchant .. " in " .. secondOuroboros)
   end
   for commodity, amount in pairs(enchantmentData.commodities) do
@@ -315,11 +140,13 @@ keneanung.enchanter.doEnchantment = function(enchantment, numberOfEnchantments, 
     end
   end
   queue:addQueue(function()
-    cecho("\n<green>Enchantment complete: " .. enchantmentData.name .. " x" .. numEnchantments .. "<reset>\n")
+    keneanung.enchanter.emitLifecycle("commands_drained", request)
+    cecho("\n<green>Ritual commands drained (result unconfirmed): " .. enchantmentData.name .. " x" .. numEnchantments .. "<reset>\n")
     keneanung.enchanter.runQueue()
   end)
   cecho("\n<green>Enchantment queued: " .. enchantmentData.name .. " x" .. numEnchantments .. "<reset>\n")
   if firstQueue then
     keneanung.enchanter.runQueue()
   end
+  return request.request_id
 end
