@@ -27,7 +27,7 @@ describe("standalone ritual provider", function()
     assert.equal(1,e.getRecipe("eye").commodities.obsidian)
     assert.equal(17,e.getRecipe("eye").steps[1].action)
     assert.equal("unit",e.getRecipe("eye").inputs[1].unit)
-    assert.same({"cold","electric","eye","fire","magic","meteor","waterwalking"},e.listRecipes())
+    assert.same({"cold","electric","eye","fire","fist","magic","meteor","waterwalking"},e.listRecipes())
     local cap=e.capabilities();cap.recipes[1]="broken"
     assert.equal("cold",e.capabilities().recipes[1]);assert.is_false(cap.confirms_success)
   end)
@@ -54,6 +54,42 @@ describe("standalone ritual provider", function()
       if old.type=="enchantment" then assert.equal("queue add full get 33 from 22",sent[position+1])
       else assert.equal("queue add full get 1 "..old.name.." from 22",sent[position+1]) end
     end
+  end)
+  it("runs the fist sigil ritual and retrieves it by its item keyword",function()
+    local e = keneanung.enchanter
+    assert.same({
+      { material_id = "silverbar", quantity = 1, unit = "unit" },
+      { material_id = "stagshorn", quantity = 2, unit = "unit" },
+    }, e.getRecipe("fist").inputs)
+    local timers = {}
+    local oldTimer = _G.tempTimer
+    _G.tempTimer = function(seconds, callback)
+      assert.equal(2, seconds)
+      timers[#timers + 1] = callback
+    end
+    assert.is_string(e.doEnchantment("fist"))
+    local chant = "chant fartak ishla spooz tran"
+    drain()
+    for i = 1, 2 do
+      assert.equal(i, #timers)
+      local length = #sent
+      e.runQueue("unrelated")
+      assert.equal(length, #sent)
+      timers[i]()
+      assert.equal("queue add full " .. chant, sent[length + 1])
+      e.runQueue(chant)
+    end
+    drain()
+    _G.tempTimer = oldTimer
+    assert.same({
+      "queue add full begin creation of fist sigil",
+      "queue add full chant fartak ishla spooz tran",
+      "queue add full chant fartak ishla spooz tran",
+      "queue add full chant fartak ishla spooz tran",
+      "queue add full ring bell",
+      "queue add full end ritual",
+      "queue add full get 1 fist from 22",
+    }, { unpack(sent, #sent - 6) })
   end)
   it("isolates observers and emits only dispatch lifecycle",function()
     local e=keneanung.enchanter;local got={}

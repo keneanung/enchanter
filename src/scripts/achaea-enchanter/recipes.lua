@@ -6,6 +6,7 @@ keneanung.enchanter = keneanung.enchanter or {}
 
 --- @class (exact) Enchantment
 --- @field name string
+--- @field resultKeyword string|nil inventory keyword when it differs from the ritual name
 --- @field steps Step[]
 --- @field commodities table<string, number> a table mapping commodity names to the amount required for the enchantment
 --- @field type "creation"|"enchantment" the type of the enchantment, which determines the ritual used
@@ -21,6 +22,21 @@ local enchantments = {
     },
     commodities = {
       ["obsidian"] = 1,
+    },
+    type = "creation",
+  },
+  fist = {
+    name = "fist sigil",
+    resultKeyword = "fist",
+    steps = {
+      { action = 2, argument = "fartak ishla spooz tran" },
+      { action = 2, argument = "fartak ishla spooz tran" },
+      { action = 2, argument = "fartak ishla spooz tran" },
+      { action = 1 },
+    },
+    commodities = {
+      silverbar = 1,
+      stagshorn = 2,
     },
     type = "creation",
   },

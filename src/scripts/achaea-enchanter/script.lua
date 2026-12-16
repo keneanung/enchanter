@@ -116,22 +116,32 @@ keneanung.enchanter.doEnchantment = function(enchantment, numberOfEnchantments, 
     command = "begin creation of " .. (numEnchantments > 1 and (numEnchantments .. " ") or "") .. enchantmentData.name
   end
   queue:addQueue("queue add full " .. command)
+  local previousAction
   for _, step in ipairs(enchantmentData.steps) do
     local action = actions[step.action]
-    if type(action) == "function" then
+    if step.action == 2 and previousAction == 2 then
+      local chant = "chant " .. step.argument
+      queue:addQueue(function()
+        queue:pauseUntil(chant)
+        tempTimer(2, function()
+          action(step.argument)
+        end)
+      end)
+    elseif type(action) == "function" then
       queue:addQueue(function()
         action(step.argument)
       end)
     else
       queue:addQueue("queue add full " .. action)
     end
+    previousAction = step.action
   end
   queue:addQueue("queue add full end ritual")
   local getResultCommand
   if enchantmentData.type == "enchantment" then
     getResultCommand = "get ".. realItemToEnchant .. " from " .. secondOuroboros
   else
-    getResultCommand = "get " .. numEnchantments .. " " .. enchantmentData.name .. " from " .. secondOuroboros
+    getResultCommand = "get " .. numEnchantments .. " " .. (enchantmentData.resultKeyword or enchantmentData.name) .. " from " .. secondOuroboros
   end
   queue:addQueue("queue add full " .. getResultCommand)
   if enchantmentData.postActions then
